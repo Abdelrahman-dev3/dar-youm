@@ -2,7 +2,30 @@ import axios from 'axios'
 
 const runtimeApiUrl = globalThis.window?.__DARYUM_CONFIG__?.API_URL
 const viteApiUrl = import.meta.env.VITE_API_URL
-const apiUrl = (runtimeApiUrl || viteApiUrl || 'http://localhost:8000/api').replace(/\/$/, '')
+
+function resolveApiUrl(url) {
+  const normalizedUrl = (url || '/api').replace(/\/$/, '')
+
+  if (!globalThis.window) {
+    return normalizedUrl
+  }
+
+  if (/^https?:\/\//i.test(normalizedUrl)) {
+    const parsedUrl = new URL(normalizedUrl)
+    const isSecurePage = globalThis.window.location.protocol === 'https:'
+    const isLocalAddress = ['localhost', '127.0.0.1'].includes(parsedUrl.hostname)
+
+    if (isSecurePage && parsedUrl.protocol === 'http:' && !isLocalAddress) {
+      parsedUrl.protocol = 'https:'
+    }
+
+    return parsedUrl.toString().replace(/\/$/, '')
+  }
+
+  return normalizedUrl
+}
+
+const apiUrl = resolveApiUrl(runtimeApiUrl || viteApiUrl || '/api')
 
 const http = axios.create({
   baseURL: apiUrl.endsWith('/api') ? apiUrl : `${apiUrl}/api`,

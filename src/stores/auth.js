@@ -2,6 +2,21 @@ import { computed, ref } from 'vue'
 import { defineStore } from 'pinia'
 import http from '@/api/http'
 
+function extractErrorMessage(err, fallbackMessage) {
+  const responseData = err.response?.data
+  const validationErrors = responseData?.errors
+
+  if (validationErrors && typeof validationErrors === 'object') {
+    const firstMessage = Object.values(validationErrors).flat().find((message) => typeof message === 'string')
+
+    if (firstMessage) {
+      return firstMessage
+    }
+  }
+
+  return responseData?.message || fallbackMessage
+}
+
 export const useAuthStore = defineStore('auth', () => {
   const token = ref(localStorage.getItem('daryum_token'))
   const user = ref(JSON.parse(localStorage.getItem('daryum_user') || 'null'))
@@ -26,7 +41,7 @@ export const useAuthStore = defineStore('auth', () => {
       persist(response.data.data)
       return response.data.data
     } catch (err) {
-      error.value = err.response?.data?.message || 'تعذر تسجيل الدخول'
+      error.value = extractErrorMessage(err, 'تعذر تسجيل الدخول')
       throw err
     } finally {
       loading.value = false
@@ -42,7 +57,7 @@ export const useAuthStore = defineStore('auth', () => {
       persist(response.data.data)
       return response.data.data
     } catch (err) {
-      error.value = err.response?.data?.message || 'تعذر إنشاء الحساب'
+      error.value = extractErrorMessage(err, 'تعذر إنشاء الحساب')
       throw err
     } finally {
       loading.value = false
@@ -56,6 +71,38 @@ export const useAuthStore = defineStore('auth', () => {
     user.value = response.data.data
     localStorage.setItem('daryum_user', JSON.stringify(user.value))
     return user.value
+  }
+
+  async function updateProfile(payload) {
+    loading.value = true
+    error.value = ''
+
+    try {
+      const response = await http.put('/me', payload)
+      user.value = response.data.data
+      localStorage.setItem('daryum_user', JSON.stringify(user.value))
+      return response.data
+    } catch (err) {
+      error.value = extractErrorMessage(err, 'تعذر تحديث الملف الشخصي')
+      throw err
+    } finally {
+      loading.value = false
+    }
+  }
+
+  async function changePassword(payload) {
+    loading.value = true
+    error.value = ''
+
+    try {
+      const response = await http.put('/me/password', payload)
+      return response.data
+    } catch (err) {
+      error.value = extractErrorMessage(err, 'تعذر تحديث كلمة المرور')
+      throw err
+    } finally {
+      loading.value = false
+    }
   }
 
   async function logout() {
@@ -80,6 +127,8 @@ export const useAuthStore = defineStore('auth', () => {
     login,
     register,
     fetchMe,
+    updateProfile,
+    changePassword,
     logout,
   }
 })

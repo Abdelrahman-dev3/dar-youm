@@ -15,8 +15,12 @@ const form = reactive({
 })
 
 async function submit() {
-  await auth.login(form)
-  router.push(route.query.redirect || { name: 'dashboard' })
+  try {
+    await auth.login(form)
+    router.push(route.query.redirect || { name: 'dashboard' })
+  } catch {
+    // Auth store already exposes the API error to the UI.
+  }
 }
 </script>
 

@@ -27,9 +27,13 @@ async function submit() {
     return
   }
 
-  await auth.register(form)
-  success.value = true
-  window.setTimeout(() => router.push({ name: 'dashboard' }), 1500)
+  try {
+    await auth.register(form)
+    success.value = true
+    window.setTimeout(() => router.push({ name: 'dashboard' }), 1500)
+  } catch {
+    // Auth store already exposes the API error to the UI.
+  }
 }
 </script>
 

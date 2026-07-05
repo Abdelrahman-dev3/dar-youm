@@ -1,59 +1,63 @@
-import axios from 'axios'
+import axios from "axios";
 
-const runtimeApiUrl = globalThis.window?.__DARYUM_CONFIG__?.API_URL
-const viteApiUrl = import.meta.env.VITE_API_URL
+const runtimeApiUrl = globalThis.window?.__DARYUM_CONFIG__?.API_URL;
+const viteApiUrl = import.meta.env.VITE_API_URL;
 
 function resolveApiUrl(url) {
-  const normalizedUrl = (url || '/api').replace(/\/$/, '')
+  const normalizedUrl = (url || "/api").replace(/\/$/, "");
 
   if (!globalThis.window) {
-    return normalizedUrl
+    return normalizedUrl;
   }
 
   if (/^https?:\/\//i.test(normalizedUrl)) {
-    const parsedUrl = new URL(normalizedUrl)
-    const isSecurePage = globalThis.window.location.protocol === 'https:'
-    const isLocalAddress = ['localhost', '127.0.0.1'].includes(parsedUrl.hostname)
+    const parsedUrl = new URL(normalizedUrl);
+    const isSecurePage = globalThis.window.location.protocol === "https:";
+    const isLocalAddress = ["localhost", "127.0.0.1"].includes(
+      parsedUrl.hostname,
+    );
 
-    if (isSecurePage && parsedUrl.protocol === 'http:' && !isLocalAddress) {
-      parsedUrl.protocol = 'https:'
+    if (isSecurePage && parsedUrl.protocol === "http:" && !isLocalAddress) {
+      parsedUrl.protocol = "https:";
     }
 
-    return parsedUrl.toString().replace(/\/$/, '')
+    return parsedUrl.toString().replace(/\/$/, "");
   }
 
-  return normalizedUrl
+  console.log("normalizedUrl: ", normalizedUrl);
+
+  return normalizedUrl;
 }
 
-const apiUrl = resolveApiUrl(runtimeApiUrl || viteApiUrl || '/api')
+const apiUrl = resolveApiUrl(runtimeApiUrl || viteApiUrl || "/api");
 
 const http = axios.create({
-  baseURL: apiUrl.endsWith('/api') ? apiUrl : `${apiUrl}/api`,
+  baseURL: apiUrl.endsWith("/api") ? apiUrl : `${apiUrl}/api`,
   headers: {
-    Accept: 'application/json',
+    Accept: "application/json",
   },
-})
+});
 
 http.interceptors.request.use((config) => {
-  const token = localStorage.getItem('daryum_token')
+  const token = localStorage.getItem("daryum_token");
 
   if (token) {
-    config.headers.Authorization = `Bearer ${token}`
+    config.headers.Authorization = `Bearer ${token}`;
   }
 
-  return config
-})
+  return config;
+});
 
 http.interceptors.response.use(
   (response) => response,
   (error) => {
     if (error.response?.status === 401) {
-      localStorage.removeItem('daryum_token')
-      localStorage.removeItem('daryum_user')
+      localStorage.removeItem("daryum_token");
+      localStorage.removeItem("daryum_user");
     }
 
-    return Promise.reject(error)
+    return Promise.reject(error);
   },
-)
+);
 
-export default http
+export default http;

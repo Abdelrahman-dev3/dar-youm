@@ -583,116 +583,6 @@ const detailEmptyStates = {
     "Ø§Ø®ØªØ± Ù…Ø§Ù„ÙƒØ§Ù‹ Ù„Ø±Ø¤ÙŠØ© Ø¨ÙŠØ§Ù†Ø§ØªÙ‡ ÙˆØ§Ù„ÙˆØ­Ø¯Ø§Øª ÙˆØ§Ù„Ø­Ø¬ÙˆØ²Ø§Øª Ø§Ù„Ù…Ø±ØªØ¨Ø·Ø© Ø¨Ù‡.",
 };
 
-const channelStats = [
-  {
-    label: "إجمالي القنوات",
-    value: "6",
-    color: "linear-gradient(135deg,#2563eb,#4f46e5)",
-  },
-  {
-    label: "المتصلة",
-    value: "4",
-    color: "linear-gradient(135deg,#10b981,#059669)",
-  },
-  {
-    label: "إجمالي الحجوزات",
-    value: "120",
-    color: "linear-gradient(135deg,#06b6d4,#3b82f6)",
-  },
-  {
-    label: "إجمالي الإيراد",
-    value: "325K ﷼",
-    color: "linear-gradient(135deg,#f59e0b,#ea580c)",
-  },
-];
-
-const channels = [
-  {
-    id: 1,
-    name: "Airbnb",
-    logo: "🏠",
-    status: "connected",
-    lastSync: "منذ 5 دقائق",
-    bookings: 45,
-    revenue: "128,450 ﷼",
-    occupancy: 82,
-    syncStatus: "success",
-    color: "linear-gradient(135deg,#ef4444,#ec4899)",
-  },
-  {
-    id: 2,
-    name: "Booking.com",
-    logo: "🅱️",
-    status: "connected",
-    lastSync: "منذ 12 دقيقة",
-    bookings: 38,
-    revenue: "96,200 ﷼",
-    occupancy: 76,
-    syncStatus: "success",
-    color: "linear-gradient(135deg,#3b82f6,#06b6d4)",
-  },
-  {
-    id: 3,
-    name: "حجز مباشر",
-    logo: "📱",
-    status: "connected",
-    lastSync: "منذ ساعة",
-    bookings: 22,
-    revenue: "58,300 ﷼",
-    occupancy: 68,
-    syncStatus: "success",
-    color: "linear-gradient(135deg,#10b981,#22c55e)",
-  },
-  {
-    id: 4,
-    name: "Agoda",
-    logo: "🅰️",
-    status: "connected",
-    lastSync: "منذ 3 ساعات",
-    bookings: 15,
-    revenue: "42,100 ﷼",
-    occupancy: 64,
-    syncStatus: "warning",
-    color: "linear-gradient(135deg,#8b5cf6,#ec4899)",
-  },
-  {
-    id: 5,
-    name: "Vrbo",
-    logo: "🏡",
-    status: "error",
-    lastSync: "منذ يومين",
-    bookings: 0,
-    revenue: "0 ﷼",
-    occupancy: 0,
-    syncStatus: "error",
-    color: "linear-gradient(135deg,#f97316,#ef4444)",
-  },
-  {
-    id: 6,
-    name: "Expedia",
-    logo: "✈️",
-    status: "disconnected",
-    lastSync: "غير متصل",
-    bookings: 0,
-    revenue: "0 ﷼",
-    occupancy: 0,
-    syncStatus: "disconnected",
-    color: "linear-gradient(135deg,#9ca3af,#6b7280)",
-  },
-];
-
-const statusLabel = (status) => {
-  if (status === "connected") return "متصل";
-  if (status === "error") return "خطأ";
-  return "غير متصل";
-};
-
-const statusClass = (status) => {
-  if (status === "connected") return "status-success";
-  if (status === "error") return "status-danger";
-  return "status-secondary";
-};
-
 function formatMoney(value) {
   return `ر.س ${Number(value || 0).toLocaleString("en-US")}`;
 }
@@ -4942,24 +4832,147 @@ onMounted(async () => {
                   </div>
                 </section>
               </template>
+
               <template v-else-if="activeTab === 'channels'">
-                <article
-                  v-for="item in paginatedChannels"
-                  :key="item.source"
-                  class="data-card glass"
-                >
-                  <strong>{{
-                    bookingSourceLabels[item.source] || item.source
-                  }}</strong>
-                  <span>{{ item.total }} حجز</span>
-                </article>
-                <article
-                  v-if="!filteredChannels.length"
-                  class="data-card glass"
-                >
-                  <strong>{{ activeEmptyState.title }}</strong>
-                  <span>{{ activeEmptyState.description }}</span>
-                </article>
+                <div class="channels-page">
+                  <!-- Channels Grid -->
+                  <div v-if="filteredChannels.length" class="channels-grid">
+                    <article
+                      v-for="item in paginatedChannels"
+                      :key="item.source"
+                      class="channel-card glass"
+                    >
+                      <!-- Header -->
+                      <div class="channel-header">
+                        <span class="status-badge connected"> متصل </span>
+
+                        <div class="channel-title-section">
+                          <div class="channel-details">
+                            <h3>
+                              {{
+                                bookingSourceLabels[item.source] || item.source
+                              }}
+                            </h3>
+
+                            <div class="last-sync">
+                              <span class="sync-icon">✔</span>
+                              <span>منذ 5 دقائق</span>
+                            </div>
+                          </div>
+
+                          <div class="channel-logo">
+                            <span v-if="item.source === 'airbnb'">🏠</span>
+                            <span v-else-if="item.source === 'booking'"
+                              >🅱️</span
+                            >
+                            <span v-else-if="item.source === 'direct'">🏨</span>
+                            <span v-else-if="item.source === 'agoda'">🅰️</span>
+                            <span v-else-if="item.source === 'vrbo'">🏡</span>
+                            <span v-else-if="item.source === 'expedia'"
+                              >✈️</span
+                            >
+                            <span v-else>🌐</span>
+                          </div>
+                        </div>
+                      </div>
+
+                      <!-- Divider -->
+                      <div class="divider"></div>
+
+                      <!-- Stats -->
+                      <div class="channel-stats">
+                        <div class="stat-box">
+                          <span class="label">الحجوزات</span>
+                          <strong>{{ item.total }}</strong>
+                        </div>
+
+                        <div class="stat-box">
+                          <span class="label">الإيراد</span>
+                          <strong>58,300 ريال</strong>
+                        </div>
+
+                        <div class="stat-box">
+                          <span class="label">الإشغال</span>
+                          <strong class="success">68%</strong>
+                        </div>
+                      </div>
+
+                      <!-- Divider -->
+                      <div class="divider"></div>
+
+                      <!-- Actions -->
+                      <div class="channel-actions">
+                        <button class="outline-btn">
+                          <span>الإعدادات</span>
+                        </button>
+
+                        <button class="outline-btn">
+                          <span>مزامنة</span>
+                          <span>↻</span>
+                        </button>
+                      </div>
+                    </article>
+                  </div>
+
+                  <!-- Empty State -->
+                  <div v-else class="empty-state glass">
+                    <h3>{{ activeEmptyState.title }}</h3>
+                    <p>{{ activeEmptyState.description }}</p>
+                  </div>
+
+                  <!-- Performance -->
+                  <section
+                    v-if="filteredChannels.length"
+                    class="performance-card glass"
+                  >
+                    <h2>أداء القنوات - آخر 30 يوماً</h2>
+
+                    <div class="performance-grid">
+                      <article
+                        v-for="item in paginatedChannels"
+                        :key="item.source + '-performance'"
+                        class="performance-item"
+                      >
+                        <div class="performance-header">
+                          <div class="performance-name">
+                            {{
+                              bookingSourceLabels[item.source] || item.source
+                            }}
+                          </div>
+
+                          <div class="performance-logo">
+                            <span v-if="item.source === 'airbnb'">🏠</span>
+                            <span v-else-if="item.source === 'booking'"
+                              >🅱️</span
+                            >
+                            <span v-else-if="item.source === 'direct'">🏨</span>
+                            <span v-else-if="item.source === 'agoda'">🅰️</span>
+                            <span v-else-if="item.source === 'vrbo'">🏡</span>
+                            <span v-else-if="item.source === 'expedia'"
+                              >✈️</span
+                            >
+                            <span v-else>🌐</span>
+                          </div>
+                        </div>
+
+                        <div class="performance-row">
+                          <span>الحجوزات:</span>
+                          <strong>{{ item.total }}</strong>
+                        </div>
+
+                        <div class="performance-row">
+                          <span>الإيراد:</span>
+                          <strong>58,300 ريال</strong>
+                        </div>
+
+                        <div class="performance-row">
+                          <span>الإشغال:</span>
+                          <strong class="success">68%</strong>
+                        </div>
+                      </article>
+                    </div>
+                  </section>
+                </div>
               </template>
 
               <template v-else-if="activeTab === 'owners'">
@@ -6936,6 +6949,327 @@ onMounted(async () => {
 
   .detail-badge-list {
     grid-auto-flow: row;
+  }
+}
+
+/* ==========================
+   Channels
+========================== */
+
+.channels-page {
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
+}
+
+/* ==========================
+   Grid
+========================== */
+
+.channels-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(380px, 1fr));
+  gap: 1.75rem;
+}
+
+.channel-card {
+  background: #fff;
+  border: 1px solid #ece8df;
+  border-radius: 20px;
+  padding: 1.6rem;
+  transition: 0.25s ease;
+}
+
+.channel-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.08);
+}
+
+/* ==========================
+   Header
+========================== */
+
+.channel-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 1.2rem;
+}
+
+.channel-title-section {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.channel-logo {
+  width: 62px;
+  height: 62px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #12b981, #3b82f6);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 28px;
+  color: white;
+  flex-shrink: 0;
+}
+
+.channel-details h3 {
+  margin: 0;
+  font-size: 1.35rem;
+  font-weight: 700;
+  color: #1e293b;
+}
+
+.last-sync {
+  margin-top: 0.35rem;
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  color: #7c8697;
+  font-size: 0.95rem;
+}
+
+.sync-icon {
+  color: #0f9d8b;
+  font-size: 0.9rem;
+}
+
+/* ==========================
+   Status
+========================== */
+
+.status-badge {
+  padding: 0.35rem 0.9rem;
+  border-radius: 999px;
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.status-badge.connected {
+  background: #0f9d8b;
+  color: white;
+}
+
+.status-badge.error {
+  background: #ef4444;
+  color: white;
+}
+
+.status-badge.disconnected {
+  background: #f5f5f5;
+  color: #666;
+  border: 1px solid #ddd;
+}
+
+/* ==========================
+   Divider
+========================== */
+
+.divider {
+  height: 1px;
+  background: #ebe7df;
+  margin: 1.35rem 0;
+}
+
+/* ==========================
+   Stats
+========================== */
+
+.channel-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1rem;
+  text-align: center;
+}
+
+.stat-box {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.stat-box .label {
+  color: #8a93a5;
+  font-size: 0.9rem;
+}
+
+.stat-box strong {
+  font-size: 1.35rem;
+  color: #1f2937;
+}
+
+.stat-box .success {
+  color: #0f9d8b;
+}
+
+/* ==========================
+   Actions
+========================== */
+
+.channel-actions {
+  display: flex;
+  gap: 0.85rem;
+}
+
+.channel-actions button {
+  flex: 1;
+}
+
+.outline-btn {
+  height: 44px;
+  border-radius: 10px;
+  background: white;
+  border: 1px solid #ddd4c7;
+  cursor: pointer;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.55rem;
+  font-size: 0.95rem;
+  font-weight: 600;
+  transition: 0.2s;
+}
+
+.outline-btn:hover {
+  background: #f8f8f8;
+  border-color: #0f9d8b;
+  color: #0f9d8b;
+}
+
+/* ==========================
+   Performance Section
+========================== */
+
+.performance-card {
+  background: white;
+  border: 1px solid #ece8df;
+  border-radius: 22px;
+  padding: 2rem;
+}
+
+.performance-card h2 {
+  margin: 0 0 2rem;
+  font-size: 2rem;
+  font-weight: 700;
+  color: #1f2937;
+}
+
+.performance-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 1.5rem;
+}
+
+.performance-item {
+  background: #fafafa;
+  border-radius: 18px;
+  padding: 1.4rem;
+  transition: 0.2s;
+}
+
+.performance-item:hover {
+  background: #f3f3f3;
+}
+
+.performance-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1.3rem;
+}
+
+.performance-name {
+  font-weight: 700;
+  font-size: 1.1rem;
+  color: #1f2937;
+}
+
+.performance-logo {
+  width: 42px;
+  height: 42px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #12b981, #3b82f6);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  font-size: 20px;
+}
+
+.performance-row {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 0.8rem;
+  color: #6b7280;
+}
+
+.performance-row strong {
+  color: #1f2937;
+}
+
+.performance-row .success {
+  color: #0f9d8b;
+}
+
+/* ==========================
+   Empty
+========================== */
+
+.empty-state {
+  text-align: center;
+  padding: 4rem 2rem;
+  border-radius: 20px;
+  background: white;
+  border: 1px solid #ece8df;
+}
+
+.empty-state h3 {
+  margin-bottom: 0.6rem;
+  color: #1f2937;
+}
+
+.empty-state p {
+  color: #777;
+}
+
+/* ==========================
+   Responsive
+========================== */
+
+@media (max-width: 1100px) {
+  .channels-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 768px) {
+  .channels-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .channel-header {
+    flex-direction: column;
+    gap: 1rem;
+  }
+
+  .channel-title-section {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .channel-stats {
+    grid-template-columns: 1fr;
+    text-align: right;
+  }
+
+  .channel-actions {
+    flex-direction: column;
+  }
+
+  .performance-grid {
+    grid-template-columns: 1fr;
   }
 }
 </style>

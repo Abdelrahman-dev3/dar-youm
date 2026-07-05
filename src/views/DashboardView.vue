@@ -638,7 +638,7 @@ const aiSuggestions = ref([
   "نعم، يمكنك الوصول الساعة 12 ظهراً",
   "شكراً لك، نتمنى لك إقامة سعيدة",
   "يمكنك التواصل معنا في أي وقت",
-]); 
+]);
 
 function formatDateOnly(value) {
   const parsed = parseDate(value);
@@ -4643,61 +4643,101 @@ onMounted(async () => {
               </form>
 
               <template v-if="activeTab === 'units'">
-                <article
-                  v-for="unit in paginatedUnits"
-                  :key="unit.id"
-                  class="data-card glass"
-                >
-                  <strong>{{ unit.unit_name || unit.unit_number }}</strong>
-                  <small v-if="unit.owner?.full_name"
-                    >المالك: {{ unit.owner.full_name }}</small
+                <div class="units-grid">
+                  <article
+                    v-for="unit in paginatedUnits"
+                    :key="unit.id"
+                    class="unit-card glass"
                   >
-                  <span
-                    >{{
-                      unit.property?.name_ar ||
-                      unit.property?.name ||
-                      "بدون عقار"
-                    }}
-                    · {{ formatLabel(unitStatusLabels, unit.status) }} ·
-                    {{ formatMoney(unit.base_price) }}</span
-                  >
-                  <button
-                    class="detail-link-button"
-                    type="button"
-                    @click="openDetail('units', unit)"
-                  >
-                    Ø¹Ø±Ø¶ Ø§Ù„ØªÙØ§ØµÙŠÙ„
-                  </button>
-                  <div v-if="can('canManageUnits')" class="record-actions">
-                    <button
-                      class="icon-text-button"
-                      type="button"
-                      @click="editUnit(unit)"
-                    >
-                      <Pencil :size="16" />
-                      تعديل
-                    </button>
-                    <button
-                      class="icon-text-button danger"
-                      type="button"
-                      :disabled="deletingResource === `/units/${unit.id}`"
-                      @click="
-                        deleteResource(
-                          'الوحدة',
-                          `/units/${unit.id}`,
-                          'canManageUnits',
-                        )
-                      "
-                    >
-                      <Trash2 :size="16" />
-                      حذف
-                    </button>
-                  </div>
-                </article>
-                <article v-if="!filteredUnits.length" class="data-card glass">
-                  <strong>{{ activeEmptyState.title }}</strong>
-                  <span>{{ activeEmptyState.description }}</span>
-                </article>
+                    <!-- Image -->
+                    <div class="unit-card-image">
+                      <div class="unit-status" :class="'status-' + unit.status">
+                        {{ formatLabel(unitStatusLabels, unit.status) }}
+                      </div>
+
+                      <Home :size="64" class="unit-placeholder" />
+                    </div>
+
+                    <!-- Content -->
+                    <div class="unit-card-body">
+                      <div class="unit-property">
+                        {{
+                          unit.property?.name_ar ||
+                          unit.property?.name ||
+                          "بدون عقار"
+                        }}
+                      </div>
+
+                      <h3 class="unit-name">
+                        {{ unit.unit_name || unit.unit_number }}
+                      </h3>
+
+                      <div class="unit-meta">
+                        <div class="meta-item">
+                          <DoorOpen :size="16" />
+                          <span>{{ unit.unit_type }}</span>
+                        </div>
+
+                        <div class="meta-item">
+                          <Users :size="16" />
+                          <span>{{ unit.max_guests || 0 }} ضيوف</span>
+                        </div>
+
+                        <div class="meta-item">
+                          <BedDouble :size="16" />
+                          <span>{{ unit.bedrooms || 0 }} أسرة</span>
+                        </div>
+                      </div>
+
+                      <div class="unit-footer">
+                        <div class="unit-price">
+                          <small>السعر في الليلة</small>
+
+                          <strong>
+                            {{ formatMoney(unit.base_price) }}
+                          </strong>
+                        </div>
+
+                        <div class="unit-actions">
+                          <button
+                            class="icon-btn"
+                            @click="openDetail('units', unit)"
+                          >
+                            <Eye :size="18" />
+                          </button>
+
+                          <button
+                            v-if="can('canManageUnits')"
+                            class="icon-btn"
+                            @click="editUnit(unit)"
+                          >
+                            <Pencil :size="18" />
+                          </button>
+
+                          <button
+                            v-if="can('canManageUnits')"
+                            class="icon-btn danger"
+                            :disabled="deletingResource === `/units/${unit.id}`"
+                            @click="
+                              deleteResource(
+                                'الوحدة',
+                                `/units/${unit.id}`,
+                                'canManageUnits',
+                              )
+                            "
+                          >
+                            <Trash2 :size="18" />
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  </article>
+
+                  <article v-if="!filteredUnits.length" class="data-card glass">
+                    <strong>{{ activeEmptyState.title }}</strong>
+                    <span>{{ activeEmptyState.description }}</span>
+                  </article>
+                </div>
               </template>
 
               <template v-else-if="activeTab === 'calendar'">
@@ -7839,6 +7879,212 @@ onMounted(async () => {
 
   .message-bubble {
     max-width: 90%;
+  }
+}
+
+/* ===========================
+   Units Grid
+=========================== */
+
+.units-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+  gap: 24px;
+  margin-top: 24px;
+}
+
+/* ===========================
+   Card
+=========================== */
+
+.unit-card {
+  overflow: hidden;
+  border-radius: 18px;
+  background: #fff;
+  border: 1px solid #ececec;
+  transition: 0.3s ease;
+}
+
+.unit-card:hover {
+  transform: translateY(-6px);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.08);
+}
+
+/* ===========================
+   Image
+=========================== */
+
+.unit-card-image {
+  position: relative;
+  height: 165px;
+  background: #efede5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.unit-placeholder {
+  color: #b7b7c3;
+  opacity: 0.8;
+}
+
+/* ===========================
+   Status Badge
+=========================== */
+
+.unit-status {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  color: white;
+  font-size: 13px;
+  font-weight: 700;
+  padding: 6px 14px;
+  border-radius: 8px;
+}
+
+.status-available {
+  background: #00897b;
+}
+
+.status-occupied {
+  background: #3b82f6;
+}
+
+.status-cleaning {
+  background: #26c6da;
+}
+
+.status-maintenance {
+  background: #ff9800;
+}
+
+.status-blocked {
+  background: #ef4444;
+}
+
+/* ===========================
+   Body
+=========================== */
+
+.unit-card-body {
+  padding: 20px;
+}
+
+.unit-property {
+  color: #00838f;
+  font-size: 13px;
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+
+.unit-name {
+  margin: 0;
+  font-size: 28px;
+  font-weight: 700;
+  color: #222;
+}
+
+/* ===========================
+   Meta
+=========================== */
+
+.unit-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+  margin: 18px 0;
+  color: #667085;
+  font-size: 14px;
+}
+
+.meta-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* ===========================
+   Footer
+=========================== */
+
+.unit-footer {
+  border-top: 1px solid #ececec;
+  padding-top: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.unit-price small {
+  display: block;
+  color: #888;
+  font-size: 13px;
+  margin-bottom: 5px;
+}
+
+.unit-price strong {
+  display: block;
+  color: #222;
+  font-size: 24px;
+  font-weight: 700;
+}
+
+/* ===========================
+   Actions
+=========================== */
+
+.unit-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.icon-btn {
+  width: 38px;
+  height: 38px;
+  border: none;
+  background: transparent;
+  border-radius: 10px;
+  color: #666;
+  cursor: pointer;
+  transition: 0.25s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.icon-btn:hover {
+  background: #f3f4f6;
+  color: #009688;
+}
+
+.icon-btn.danger:hover {
+  background: #fee2e2;
+  color: #ef4444;
+}
+
+/* ===========================
+   Responsive
+=========================== */
+
+@media (max-width: 900px) {
+  .units-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .unit-name {
+    font-size: 22px;
+  }
+
+  .unit-footer {
+    flex-direction: column;
+    gap: 16px;
+    align-items: flex-start;
+  }
+
+  .unit-actions {
+    width: 100%;
+    justify-content: flex-end;
   }
 }
 </style>

@@ -596,6 +596,50 @@ function formatDateTime(value) {
   }).format(new Date(value));
 }
 
+const conversations = ref([
+  {
+    id: 1,
+    guest_name: "Ahmed Ali",
+    property: "شقة الرياض",
+    channel: "booking",
+  },
+  {
+    id: 2,
+    guest_name: "Sarah Mohamed",
+    property: "فيلا جدة",
+    channel: "airbnb",
+  },
+  {
+    id: 3,
+    guest_name: "John Smith",
+    property: "استديو مكة",
+    channel: "direct",
+  },
+]);
+
+const selectedConversation = ref(conversations.value[0]);
+
+const messages = ref([
+  {
+    id: 1,
+    sender_type: "guest",
+    message: "مرحباً، هل يمكنني تسجيل الدخول مبكراً؟",
+    time: "10:30",
+  },
+  {
+    id: 2,
+    sender_type: "host",
+    message: "نعم، يمكنك الوصول الساعة 12 ظهراً.",
+    time: "10:31",
+  },
+]);
+
+const aiSuggestions = ref([
+  "نعم، يمكنك الوصول الساعة 12 ظهراً",
+  "شكراً لك، نتمنى لك إقامة سعيدة",
+  "يمكنك التواصل معنا في أي وقت",
+]); 
+
 function formatDateOnly(value) {
   const parsed = parseDate(value);
   return parsed
@@ -4355,43 +4399,148 @@ onMounted(async () => {
                 </button>
               </form>
 
-              <form
-                v-if="activeTab === 'messages' && can('canManageMessages')"
-                class="next-form compact glass"
-                @submit.prevent="
-                  createResource(
-                    'الرسالة',
-                    '/messages',
-                    messageForm,
-                    resetMessage,
-                    'canManageMessages',
-                  )
-                "
-              >
-                <input
-                  v-model="messageForm.guest_name"
-                  placeholder="اسم الضيف"
-                  required
-                />
-                <input
-                  v-model="messageForm.guest_email"
-                  type="email"
-                  placeholder="البريد"
-                  required
-                />
-                <select v-model="messageForm.channel">
-                  <option value="direct">مباشر</option>
-                  <option value="whatsapp">واتساب</option>
-                </select>
-                <textarea
-                  v-model="messageForm.message_content"
-                  placeholder="نص الرسالة"
-                  required
-                ></textarea>
-                <button class="btn gradient text-white" type="submit">
-                  حفظ الرسالة
-                </button>
-              </form>
+              <template v-else-if="activeTab === 'messages'">
+                <div class="messages-page">
+                  <aside class="messages-sidebar glass">
+                    <div class="sidebar-header">
+                      <h2>الرسائل</h2>
+
+                      <div class="search-box">
+                        <input
+                          type="text"
+                          placeholder="البحث في المحادثات..."
+                        />
+                      </div>
+                    </div>
+
+                    <div class="conversation-list">
+                      <article
+                        v-for="conversation in conversations"
+                        :key="conversation.id"
+                        class="conversation-card"
+                        :class="{
+                          active: selectedConversation?.id === conversation.id,
+                        }"
+                        @click="selectedConversation = conversation"
+                      >
+                        <div class="conversation-top">
+                          <div>
+                            <h4>{{ conversation.guest_name }}</h4>
+
+                            <small>
+                              {{ conversation.property }}
+                            </small>
+                          </div>
+
+                          <span
+                            class="channel-badge"
+                            :class="conversation.channel"
+                          >
+                            {{ conversation.channel }}
+                          </span>
+                        </div>
+                      </article>
+
+                      <div
+                        v-if="!conversations.length"
+                        class="empty-conversations"
+                      >
+                        لا توجد محادثات
+                      </div>
+                    </div>
+                  </aside>
+
+                  <!-- ===========================
+          Chat
+    ============================ -->
+
+                  <section class="chat-panel glass">
+                    <template v-if="selectedConversation">
+                      <!-- Header -->
+
+                      <header class="chat-header">
+                        <div>
+                          <h3>{{ selectedConversation.guest_name }}</h3>
+
+                          <small>
+                            {{ selectedConversation.property }}
+                          </small>
+                        </div>
+
+                        <span
+                          class="channel-badge"
+                          :class="selectedConversation.channel"
+                        >
+                          {{ selectedConversation.channel }}
+                        </span>
+                      </header>
+
+                      <!-- Messages -->
+
+                      <div class="chat-messages">
+                        <article
+                          v-for="message in messages"
+                          :key="message.id"
+                          class="message-row"
+                          :class="message.sender_type"
+                        >
+                          <div class="message-bubble">
+                            <p>{{ message.message }}</p>
+
+                            <span class="message-time">
+                              {{ message.time }}
+                            </span>
+                          </div>
+
+                          <button
+                            v-if="message.sender_type === 'host'"
+                            class="delete-message"
+                          >
+                            حذف
+                          </button>
+                        </article>
+
+                        <div v-if="!messages.length" class="empty-chat">
+                          <p>لم يتم إرسال أي رسائل بعد</p>
+                          <small>ابدأ المحادثة بإرسال رسالة.</small>
+                        </div>
+                      </div>
+
+                      <!-- AI Suggestions -->
+
+                      <div class="ai-suggestions">
+                        <div class="ai-title">✨ اقتراحات ذكية</div>
+
+                        <div class="suggestion-list">
+                          <button
+                            v-for="suggestion in aiSuggestions"
+                            :key="suggestion"
+                            class="suggestion-chip"
+                          >
+                            {{ suggestion }}
+                          </button>
+                        </div>
+                      </div>
+
+                      <!-- Input -->
+
+                      <footer class="chat-input">
+                        <textarea
+                          v-model="messageForm.message_content"
+                          rows="2"
+                          placeholder="اكتب رسالتك هنا..."
+                        ></textarea>
+
+                        <button class="send-btn">➜</button>
+                      </footer>
+                    </template>
+
+                    <!-- No Conversation -->
+
+                    <div v-else class="no-chat">اختر محادثة لعرض الرسائل</div>
+                  </section>
+                </div>
+              </template>
 
               <form
                 v-if="
@@ -7270,6 +7419,426 @@ onMounted(async () => {
 
   .performance-grid {
     grid-template-columns: 1fr;
+  }
+}
+
+/* =====================================================
+   Messages Layout
+===================================================== */
+
+.messages-page {
+  display: grid;
+  grid-template-columns: 340px 1fr;
+  gap: 24px;
+  height: calc(100vh - 220px);
+}
+
+/* =====================================================
+   Sidebar
+===================================================== */
+
+.messages-sidebar {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+
+  background: #fff;
+  border: 1px solid #e9e6df;
+  border-radius: 22px;
+}
+
+.sidebar-header {
+  padding: 22px;
+  border-bottom: 1px solid #ececec;
+}
+
+.sidebar-header h2 {
+  margin: 0 0 18px;
+  font-size: 1.45rem;
+  font-weight: 700;
+  color: #222;
+}
+
+/* =====================================================
+   Search
+===================================================== */
+
+.search-box input {
+  width: 100%;
+  height: 46px;
+
+  padding: 0 18px;
+
+  border: 1px solid #ddd;
+  border-radius: 12px;
+
+  background: #fafafa;
+
+  outline: none;
+  transition: 0.2s;
+}
+
+.search-box input:focus {
+  border-color: var(--primary-color);
+  background: white;
+}
+
+/* =====================================================
+   Conversation List
+===================================================== */
+
+.conversation-list {
+  flex: 1;
+  overflow-y: auto;
+}
+
+.conversation-card {
+  padding: 18px 22px;
+
+  border-bottom: 1px solid #efefef;
+
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+.conversation-card:hover {
+  background: #fafafa;
+}
+
+.conversation-card.active {
+  background: rgba(34, 197, 94, 0.08);
+}
+
+.conversation-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.conversation-top h4 {
+  margin: 0;
+  font-size: 1rem;
+  color: #222;
+}
+
+.conversation-top small {
+  display: block;
+  margin-top: 6px;
+  color: #777;
+  font-size: 0.82rem;
+}
+
+/* =====================================================
+   Channel Badge
+===================================================== */
+
+.channel-badge {
+  padding: 6px 12px;
+
+  border-radius: 100px;
+
+  font-size: 0.75rem;
+  font-weight: 600;
+
+  color: white;
+}
+
+.channel-badge.airbnb {
+  background: #ff385c;
+}
+
+.channel-badge.booking {
+  background: #0a6cff;
+}
+
+.channel-badge.direct {
+  background: #16a34a;
+}
+
+.channel-badge.agoda {
+  background: #7c3aed;
+}
+
+/* =====================================================
+   Chat Panel
+===================================================== */
+
+.chat-panel {
+  display: flex;
+  flex-direction: column;
+
+  overflow: hidden;
+
+  background: white;
+
+  border: 1px solid #e9e6df;
+  border-radius: 22px;
+}
+
+/* =====================================================
+   Header
+===================================================== */
+
+.chat-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+
+  padding: 22px;
+
+  border-bottom: 1px solid #ececec;
+}
+
+.chat-header h3 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.chat-header small {
+  color: #777;
+}
+
+/* =====================================================
+   Messages
+===================================================== */
+
+.chat-messages {
+  flex: 1;
+
+  overflow-y: auto;
+
+  padding: 28px;
+
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+
+  background: #fcfcfc;
+}
+
+.message-row {
+  display: flex;
+  flex-direction: column;
+}
+
+.message-row.host {
+  align-items: flex-start;
+}
+
+.message-row.guest {
+  align-items: flex-end;
+}
+
+/* =====================================================
+   Bubble
+===================================================== */
+
+.message-bubble {
+  max-width: 420px;
+
+  padding: 16px 18px;
+
+  border-radius: 18px;
+
+  line-height: 1.6;
+}
+
+.message-row.host .message-bubble {
+  background: #efefef;
+  color: #222;
+}
+
+.message-row.guest .message-bubble {
+  background: linear-gradient(135deg, #0ea5e9, #14b8a6);
+  color: white;
+}
+
+.message-bubble p {
+  margin: 0;
+}
+
+.message-time {
+  display: block;
+  margin-top: 10px;
+  font-size: 0.72rem;
+  opacity: 0.75;
+}
+
+/* =====================================================
+   Delete
+===================================================== */
+
+.delete-message {
+  margin-top: 6px;
+
+  border: none;
+  background: none;
+
+  color: #d33;
+  cursor: pointer;
+
+  font-size: 0.82rem;
+}
+
+/* =====================================================
+   AI Suggestions
+===================================================== */
+
+.ai-suggestions {
+  padding: 18px 22px;
+
+  border-top: 1px solid #ececec;
+
+  background: #fafafa;
+}
+
+.ai-title {
+  font-weight: 600;
+  margin-bottom: 14px;
+}
+
+.suggestion-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.suggestion-chip {
+  border: 1px solid #ddd;
+  background: white;
+
+  padding: 8px 16px;
+
+  border-radius: 999px;
+
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+.suggestion-chip:hover {
+  border-color: var(--primary-color);
+  color: var(--primary-color);
+}
+
+/* =====================================================
+   Input
+===================================================== */
+
+.chat-input {
+  display: flex;
+  gap: 16px;
+
+  padding: 22px;
+
+  border-top: 1px solid #ececec;
+}
+
+.chat-input textarea {
+  flex: 1;
+
+  resize: none;
+
+  min-height: 72px;
+
+  border: 1px solid #ddd;
+
+  border-radius: 14px;
+
+  padding: 14px 16px;
+
+  outline: none;
+
+  font-family: inherit;
+}
+
+.chat-input textarea:focus {
+  border-color: var(--primary-color);
+}
+
+.send-btn {
+  width: 60px;
+  height: 60px;
+
+  border: none;
+
+  border-radius: 14px;
+
+  cursor: pointer;
+
+  color: white;
+
+  font-size: 22px;
+
+  background: linear-gradient(135deg, #16a34a, #0f766e);
+
+  transition: 0.2s;
+}
+
+.send-btn:hover {
+  transform: translateY(-2px);
+}
+
+/* =====================================================
+   Empty States
+===================================================== */
+
+.empty-chat,
+.empty-conversations,
+.no-chat {
+  margin: auto;
+  text-align: center;
+  color: #888;
+}
+
+/* =====================================================
+   Scrollbar
+===================================================== */
+
+.chat-messages::-webkit-scrollbar,
+.conversation-list::-webkit-scrollbar {
+  width: 6px;
+}
+
+.chat-messages::-webkit-scrollbar-thumb,
+.conversation-list::-webkit-scrollbar-thumb {
+  background: #d9d9d9;
+  border-radius: 20px;
+}
+
+/* =====================================================
+   Responsive
+===================================================== */
+
+@media (max-width: 1000px) {
+  .messages-page {
+    grid-template-columns: 1fr;
+    height: auto;
+  }
+
+  .messages-sidebar {
+    height: 320px;
+  }
+}
+
+@media (max-width: 700px) {
+  .chat-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
+
+  .chat-input {
+    flex-direction: column;
+  }
+
+  .send-btn {
+    width: 100%;
+    height: 50px;
+  }
+
+  .message-bubble {
+    max-width: 90%;
   }
 }
 </style>
